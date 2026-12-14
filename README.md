@@ -1,5 +1,8 @@
 # pkgring
 
+*One manifest to rule them all, one manifest to find them, one manifest to bring
+them all, and in the terminal bind them.*
+
 One manifest for every package manager: brew, flatpak, npm, go, cargo and composer.
 
 `pkgring` reads `~/Pkgringfile` (or `$PKGRINGFILE`) and drives whichever package
