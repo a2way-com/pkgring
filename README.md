@@ -1,0 +1,109 @@
+# pkgring
+
+One manifest for every package manager: brew, flatpak, npm, go, cargo and composer.
+
+`pkgring` reads `~/Pkgringfile` (or `$PKGRINGFILE`) and drives whichever package
+managers are installed on the machine. It tracks first-level apps only:
+dependencies are installed automatically by each manager.
+
+## Install
+
+```bash
+go install pkgring@latest   # or: go build -o pkgring .
+```
+
+Shell completions:
+
+```bash
+pkgring completions bash > ~/.local/share/bash-completion/completions/pkgring
+pkgring completions zsh  > ~/.zsh/completions/_pkgring
+pkgring completions fish > ~/.config/fish/completions/pkgring.fish
+```
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `pkgring list [--json]` | Show the manifest |
+| `pkgring installed [--json]` | What each manager has installed, and where |
+| `pkgring check [--json]` | What is listed but not installed (exit 1 if any) |
+| `pkgring install [--dry-run] [manager:app]` | Install the manifest, or one app and record it |
+| `pkgring uninstall manager:app` | Remove one app and forget it |
+| `pkgring update [--dry-run]` | Update every manager that has entries |
+| `pkgring discover` | Add installed apps missing from the manifest |
+| `pkgring clean [--save]` | Drop duplicates and uninstalled entries |
+| `pkgring sync` | `discover` + `clean --save` |
+| `pkgring edit` | Open the manifest in `$VISUAL`/`$EDITOR` |
+| `pkgring version` | Print the version |
+| `pkgring completions bash\|zsh\|fish` | Print a completion script |
+
+Extra arguments after `manager:app` are forwarded to the manager:
+
+```bash
+pkgring install composer:laravel/installer -W
+pkgring install flatpak:org.gnome.Calculator --user
+```
+
+## Manifest format
+
+```ini
+[brew]
+ripgrep
+cask:firefox
+
+[flatpak]
+org.gnome.Calculator
+fedora:org.gnome.Calculator   # pin a remote
+
+[npm]
+typescript
+
+[go]
+golang.org/x/tools/gopls@latest
+
+[cargo]
+fd-find
+
+[composer]
+laravel/installer
+```
+
+- `[manager]` sections: `brew`, `flatpak`, `npm`, `go`, `cargo`, `composer`.
+- `#` starts a comment; inline comments after an entry are ignored.
+- Brew casks: `cask:<name>`.
+- Flatpak: plain `app-id` uses any configured remote, `remote:app-id` pins one.
+- Go: `package[@version]`; without a version, `@latest` is used.
+
+The file is created from a template on first run. Writes are atomic and guarded
+by an advisory lock (`~/Pkgringfile.lock`).
+
+## JSON output
+
+```bash
+pkgring list --json
+# {"apps":[{"manager":"npm","name":"typescript"}]}
+
+pkgring check --json
+# {"missing":[{"manager":"brew","name":"jq"}],"ok":false}
+```
+
+## Development
+
+```bash
+go build ./...
+go test ./...
+go vet ./...
+go test -tags integration ./internal/manager   # against real managers
+```
+
+A devcontainer with the Go toolchain lives in `.devcontainer/`, and CI runs
+gofmt, vet, tests (Linux and macOS) plus the integration test on macOS.
+
+## Design
+
+- `internal/manifest` parses and edits the `Pkgringfile`, preserving comments
+  and layout, with an advisory file lock.
+- `internal/manager` defines the `Manager` interface and one adapter per
+  package manager; optional interfaces add flatpak origin checks and detailed
+  listings.
+- `internal/cli` implements the commands.

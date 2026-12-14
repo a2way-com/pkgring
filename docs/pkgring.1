@@ -1,0 +1,155 @@
+.TH PKGRING 1 "2026-12" "pkgring" "User Commands"
+.SH NAME
+pkgring \- one manifest for every package manager
+.SH SYNOPSIS
+.B pkgring
+.I command
+.RI [ arguments ]
+.SH DESCRIPTION
+.B pkgring
+keeps a single list of user-level applications
+.RB ( ~/Pkgringfile )
+and drives whichever package managers are installed:
+.BR brew ,
+.BR flatpak ,
+.BR npm ,
+.BR go ,
+.BR cargo
+and
+.BR composer .
+It only tracks first-level applications; dependencies are installed
+automatically by each manager.
+.SH COMMANDS
+.TP
+.B list [--json]
+Print the manifest.
+.TP
+.B installed [--json]
+Print what each installed manager has, with its location.
+.TP
+.B check [--json]
+Print manifest entries that are not installed. Exits 1 if any are missing.
+.TP
+.B install [ options ] [ manager : app ]
+Install everything in the manifest, or one app.
+Extra arguments are forwarded to the manager.
+A single app is recorded in the manifest.
+.TP
+.B uninstall [ options ] manager : app
+Uninstall one app and remove its entries from the manifest.
+.TP
+.B update [--dry-run]
+Update every manager that has entries.
+.TP
+.B discover
+Add installed apps that are missing from the manifest.
+.TP
+.B clean [--save]
+Report duplicate and uninstalled entries; with
+.B --save
+drop them. Sections whose manager is not installed are left alone.
+.TP
+.B sync
+.B discover
+followed by
+.BR "clean --save" .
+.TP
+.B edit
+Open the manifest in
+.BR $VISUAL " or " $EDITOR .
+.TP
+.B version
+Print the version.
+.TP
+.B completions bash|zsh|fish
+Print a shell completion script.
+.SH "MANIFEST FORMAT"
+Sections name a manager, one app per line:
+.PP
+.nf
+[brew]
+ripgrep
+cask:firefox
+
+[flatpak]
+org.gnome.Calculator
+fedora:org.gnome.Calculator
+
+[npm]
+typescript
+
+[go]
+golang.org/x/tools/gopls@latest
+
+[cargo]
+fd-find
+
+[composer]
+laravel/installer
+.fi
+.PP
+Lines starting with
+.B #
+are comments; a trailing
+.B " # ..."
+is ignored. Brew casks use the
+.B cask:
+prefix, flatpak entries may pin a remote as
+.BR remote:app-id ,
+and Go entries may carry
+.BR @version .
+.SH OPTIONS
+.TP
+.B --json
+Machine-readable output for
+.BR list ,
+.B installed
+and
+.BR check .
+.TP
+.B --dry-run
+Print what
+.B install
+or
+.B update
+would do without running anything or editing the manifest.
+.TP
+.B --save
+Write the result of
+.BR clean .
+.SH ENVIRONMENT
+.TP
+.B PKGRINGFILE
+Manifest path. Defaults to
+.IR ~/Pkgringfile .
+.TP
+.B VISUAL, EDITOR
+Editor used by
+.BR "pkgring edit" .
+.SH FILES
+.TP
+.I ~/Pkgringfile
+The manifest. Created with a template when missing.
+.TP
+.I ~/Pkgringfile.lock
+Advisory lock held while the manifest is being changed.
+.SH "EXIT STATUS"
+0 on success, 1 on failure or when
+.B check
+finds missing entries.
+.SH EXAMPLES
+.PP
+.nf
+pkgring install brew:jq
+pkgring install composer:laravel/installer -W
+pkgring install flatpak:flathub:app.drey.EarTag
+pkgring check --json
+pkgring sync
+.fi
+.SH "SEE ALSO"
+.BR brew (1),
+.BR flatpak (1),
+.BR npm (1),
+.BR go (1),
+.BR cargo (1),
+.BR composer (1)
