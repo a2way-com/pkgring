@@ -12,9 +12,16 @@ dependencies are installed automatically by each manager.
 
 ## Install
 
+First install [`relget`](https://github.com/a2way-com/relget) (its README has
+the bootstrap line), then:
+
 ```bash
-go install pkgring@latest   # or: go build -o pkgring .
+relget install github.com/a2way-com/pkgring
 ```
+
+`pkgring` needs `relget` on `PATH` for the `[relget]` manager; every other
+manager is used when its CLI is installed. To build from source:
+`go build -o pkgring .`
 
 Shell completions:
 
@@ -73,10 +80,11 @@ laravel/installer
 
 [relget]
 github.com/cli/cli
-sharkdp/fd@v10.2.0
+github.com/sharkdp/fd@v10.2.0
 ```
 
-- `[manager]` sections: `brew`, `flatpak`, `npm`, `go`, `cargo`, `composer`.
+- `[manager]` sections: `brew`, `flatpak`, `npm`, `go`, `cargo`, `composer`,
+  `relget`.
 - `#` starts a comment; inline comments after an entry are ignored.
 - Brew casks: `cask:<name>`.
 - Flatpak: plain `app-id` uses any configured remote, `remote:app-id` pins one.
