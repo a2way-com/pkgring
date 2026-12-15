@@ -48,6 +48,7 @@ func All() []Manager {
 		&Golang{},
 		&Cargo{},
 		&Composer{},
+		&Relget{},
 	}
 }
 

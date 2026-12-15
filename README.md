@@ -3,7 +3,8 @@
 *One manifest to rule them all, one manifest to find them, one manifest to bring
 them all, and in the terminal bind them.*
 
-One manifest for every package manager: brew, flatpak, npm, go, cargo and composer.
+One manifest for every package manager: brew, flatpak, npm, go, cargo, composer
+and GitHub releases.
 
 `pkgring` reads `~/Pkgringfile` (or `$PKGRINGFILE`) and drives whichever package
 managers are installed on the machine. It tracks first-level apps only:
@@ -69,6 +70,10 @@ fd-find
 
 [composer]
 laravel/installer
+
+[relget]
+github.com/cli/cli
+sharkdp/fd@v10.2.0
 ```
 
 - `[manager]` sections: `brew`, `flatpak`, `npm`, `go`, `cargo`, `composer`.
@@ -76,6 +81,9 @@ laravel/installer
 - Brew casks: `cask:<name>`.
 - Flatpak: plain `app-id` uses any configured remote, `remote:app-id` pins one.
 - Go: `package[@version]`; without a version, `@latest` is used.
+- Relget: `host/owner/repo[@tag]`, installed through the `relget` CLI (which
+  must be on `PATH`); the host is required, and relget handles asset matching,
+  extraction and its own state.
 
 The file is created from a template on first run. Writes are atomic and guarded
 by an advisory lock (`~/Pkgringfile.lock`).

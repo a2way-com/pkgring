@@ -50,6 +50,10 @@ const Template = `# Pkgringfile - every user-level app, in one place.
 
 [composer]
 # laravel/installer
+
+[relget]
+# github.com/cli/cli
+# sharkdp/fd@v10.2.0
 `
 
 // Kind describes what a line of the manifest is.

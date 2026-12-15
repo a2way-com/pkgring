@@ -16,7 +16,10 @@ and drives whichever package managers are installed:
 .BR go ,
 .BR cargo
 and
-.BR composer .
+.BR composer ,
+plus GitHub releases through the
+.B relget
+manager.
 It only tracks first-level applications; dependencies are installed
 automatically by each manager.
 .SH COMMANDS
@@ -86,6 +89,10 @@ fd-find
 
 [composer]
 laravel/installer
+
+[relget]
+github.com/cli/cli
+sharkdp/fd@v10.2.0
 .fi
 .PP
 Lines starting with
@@ -98,6 +105,11 @@ prefix, flatpak entries may pin a remote as
 .BR remote:app-id ,
 and Go entries may carry
 .BR @version .
+Relget entries are
+.BR host/owner/repo [ @tag ]
+and are installed through the
+.B relget
+CLI (a runtime dependency, not a library).
 .SH OPTIONS
 .TP
 .B --json
