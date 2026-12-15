@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"pkgring/internal/cli"
+	"github.com/a2way-com/pkgring/internal/cli"
 )
 
 func main() {

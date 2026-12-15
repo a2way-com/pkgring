@@ -27,7 +27,7 @@ jobs:
             os=${target%/*}
             arch=${target#*/}
             work=$(mktemp -d)
-            GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X pkgring/internal/cli.Version=${GITHUB_REF_NAME#v}" -o "$work/pkgring" .
+            GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X github.com/a2way-com/pkgring/internal/cli.Version=${GITHUB_REF_NAME#v}" -o "$work/pkgring" .
             tar -C "$work" -czf "dist/pkgring-$os-$arch.tar.gz" pkgring
             rm -rf "$work"
           done

@@ -10,13 +10,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"pkgring/internal/manager"
-	"pkgring/internal/manifest"
+	"github.com/a2way-com/pkgring/internal/manager"
+	"github.com/a2way-com/pkgring/internal/manifest"
 )
 
 // Version is the released version. Override it at build time with:
 //
-//	go build -ldflags "-X pkgring/internal/cli.Version=1.2.3"
+//	go build -ldflags "-X github.com/a2way-com/pkgring/internal/cli.Version=1.2.3"
 var Version = "dev"
 
 const usage = `pkgring - one manifest (~/Pkgringfile), every package manager.
