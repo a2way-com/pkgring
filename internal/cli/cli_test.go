@@ -312,3 +312,34 @@ func TestEdit(t *testing.T) {
 		t.Fatalf("manifest = %q", data)
 	}
 }
+
+func TestDiscoverUpdatesPin(t *testing.T) {
+	dir := t.TempDir()
+	script := `#!/bin/sh
+if [ "$1 $2" = "list --json" ]; then
+cat <<'JSON'
+[{"host":"github.com","project":"o/r","tag":"v2","requested":"v2"}]
+JSON
+fi
+`
+	if err := os.WriteFile(filepath.Join(dir, "relget"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
+	path := filepath.Join(t.TempDir(), "Pkgringfile")
+	if err := os.WriteFile(path, []byte("[relget]\ngithub.com/o/r\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PKGRINGFILE", path)
+	code, out, errOut := run(t, "discover")
+	if code != 0 {
+		t.Fatalf("discover = %d, out=%q err=%q", code, out, errOut)
+	}
+	data, _ := os.ReadFile(path)
+	if !strings.Contains(string(data), "github.com/o/r@v2") {
+		t.Fatalf("manifest = %q", data)
+	}
+	if !strings.Contains(out, "updated relget") {
+		t.Fatalf("out = %q", out)
+	}
+}

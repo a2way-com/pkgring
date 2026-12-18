@@ -438,6 +438,20 @@ func (a *app) discover() int {
 			continue
 		}
 		for _, name := range names {
+			if u, ok := m.(manager.LineUpdater); ok {
+				if want, ok := u.DesiredLine(name); ok {
+					old := a.file.Set(m.Name(), func(e manifest.Item) bool {
+						return m.Normalize(e.Text) == m.Normalize(name) && e.Text != want
+					}, want)
+					for _, o := range old {
+						fmt.Fprintf(a.out, "updated %s: %s -> %s\n", m.Name(), o, want)
+						changed = true
+					}
+					if len(old) > 0 {
+						continue
+					}
+				}
+			}
 			if a.tracked(m, name) {
 				continue
 			}
