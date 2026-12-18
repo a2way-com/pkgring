@@ -245,6 +245,24 @@ func (f *File) Add(section, value string) {
 	f.Lines[insert] = Line{Kind: Entry, Text: value, Value: value, Section: section}
 }
 
+// Set rewrites matching entry lines of one section and reports the previous
+// values.
+func (f *File) Set(section string, match func(Item) bool, value string) []string {
+	var old []string
+	for i, l := range f.Lines {
+		if l.Kind != Entry || l.Section != section {
+			continue
+		}
+		if !match(Item{Section: section, Text: l.Value}) || l.Value == value {
+			continue
+		}
+		old = append(old, l.Value)
+		f.Lines[i].Text = value
+		f.Lines[i].Value = value
+	}
+	return old
+}
+
 // RemoveIf drops entries for which drop returns true and reports them.
 func (f *File) RemoveIf(drop func(Item) bool) []Item {
 	var removed []Item

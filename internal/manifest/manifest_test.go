@@ -145,3 +145,22 @@ func TestLock(t *testing.T) {
 	}
 	unlock2()
 }
+
+func TestSet(t *testing.T) {
+	f := mustParse(t, sample)
+	old := f.Set("npm", func(e Item) bool { return e.Text == "typescript" }, "typescript@5")
+	if len(old) != 2 {
+		t.Fatalf("old = %v", old)
+	}
+	got := f.EntriesFor("npm")
+	want := []string{"typescript@5", "typescript@5"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("npm = %v, want %v", got, want)
+	}
+	if old := f.Set("brew", func(e Item) bool { return e.Text == "nope" }, "x"); len(old) != 0 {
+		t.Fatalf("unexpected rewrite: %v", old)
+	}
+	if !strings.Contains(f.String(), "# top comment") {
+		t.Fatal("comment lost")
+	}
+}
