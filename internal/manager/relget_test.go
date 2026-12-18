@@ -68,6 +68,12 @@ fi
 	if has, _ := Has(g, "github.com/single/tool@v5"); !has {
 		t.Fatal("pinned entry should match")
 	}
+	if line, ok := g.DesiredLine("github.com/single/tool"); !ok || line != "github.com/single/tool@v5" {
+		t.Fatalf("DesiredLine = %q, %v", line, ok)
+	}
+	if _, ok := g.DesiredLine("github.com/cli/cli"); ok {
+		t.Fatal("ambiguous project should decline")
+	}
 	if has, _ := Has(g, "someone/else"); has {
 		t.Fatal("unexpected match")
 	}

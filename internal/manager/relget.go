@@ -5,12 +5,25 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 )
 
 // Relget installs Relget release artifacts through the relget CLI,
 // so relget owns asset matching, extraction and its own state.
 type Relget struct {
 	installed listCache
+	rowsCache rowCache
+}
+
+type rowCache struct {
+	once sync.Once
+	rows []relgetRow
+	err  error
+}
+
+func (c *rowCache) get(load func() ([]relgetRow, error)) ([]relgetRow, error) {
+	c.once.Do(func() { c.rows, c.err = load() })
+	return c.rows, c.err
 }
 
 func (*Relget) Name() string { return "relget" }
@@ -44,19 +57,47 @@ type relgetRow struct {
 	Tag       string `json:"tag"`
 }
 
-func (*Relget) rows() ([]relgetRow, error) {
-	out, err := output("relget", "list", "--json")
+func (g *Relget) rows() ([]relgetRow, error) {
+	return g.rowsCache.get(func() ([]relgetRow, error) {
+		out, err := output("relget", "list", "--json")
+		if err != nil {
+			return nil, err
+		}
+		if strings.TrimSpace(out) == "" {
+			return nil, nil
+		}
+		var rows []relgetRow
+		if err := json.Unmarshal([]byte(out), &rows); err != nil {
+			return nil, err
+		}
+		return rows, nil
+	})
+}
+
+// DesiredLine reports the manifest line matching the installed state.
+// It declines when the project has several installed tags, since the
+// manifest cannot represent which one is meant.
+func (g *Relget) DesiredLine(installed string) (string, bool) {
+	rows, err := g.rows()
 	if err != nil {
-		return nil, err
+		return "", false
 	}
-	if strings.TrimSpace(out) == "" {
-		return nil, nil
+	base := g.Normalize(installed)
+	count := 0
+	requested := ""
+	for _, r := range rows {
+		if r.Host+"/"+r.Project == base {
+			count++
+			requested = r.Requested
+		}
 	}
-	var rows []relgetRow
-	if err := json.Unmarshal([]byte(out), &rows); err != nil {
-		return nil, err
+	if count != 1 {
+		return "", false
 	}
-	return rows, nil
+	if requested == "" {
+		return base, true
+	}
+	return base + "@" + requested, true
 }
 
 // Has compares app identity, ignoring a recorded pin.

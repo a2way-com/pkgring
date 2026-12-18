@@ -34,6 +34,12 @@ type HasChecker interface {
 	Has(item string) (bool, error)
 }
 
+// LineUpdater can report the manifest line that matches installed state,
+// for managers whose entries carry pins.
+type LineUpdater interface {
+	DesiredLine(installed string) (string, bool)
+}
+
 // Describer can list installed apps with more detail than Installed.
 type Describer interface {
 	Describe() ([]string, error)
