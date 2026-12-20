@@ -104,6 +104,18 @@ func (c *listCache) get(load func() ([]string, error)) ([]string, error) {
 	return c.names, c.err
 }
 
+// rowCache memoizes parsed manager output for one manager instance.
+type rowCache[T any] struct {
+	once sync.Once
+	rows []T
+	err  error
+}
+
+func (c *rowCache[T]) get(load func() ([]T, error)) ([]T, error) {
+	c.once.Do(func() { c.rows, c.err = load() })
+	return c.rows, c.err
+}
+
 // run executes a command attached to the terminal.
 func run(bin string, args ...string) error {
 	cmd := exec.Command(bin, args...)

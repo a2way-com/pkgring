@@ -5,25 +5,13 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 )
 
 // Relget installs Relget release artifacts through the relget CLI,
 // so relget owns asset matching, extraction and its own state.
 type Relget struct {
 	installed listCache
-	rowsCache rowCache
-}
-
-type rowCache struct {
-	once sync.Once
-	rows []relgetRow
-	err  error
-}
-
-func (c *rowCache) get(load func() ([]relgetRow, error)) ([]relgetRow, error) {
-	c.once.Do(func() { c.rows, c.err = load() })
-	return c.rows, c.err
+	rowsCache rowCache[relgetRow]
 }
 
 func (*Relget) Name() string { return "relget" }
