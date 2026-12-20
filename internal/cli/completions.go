@@ -11,7 +11,7 @@ const bashCompletion = `_pkgring() {
   case "$cmd" in
     install|uninstall)
       compopt -o nospace 2>/dev/null
-      COMPREPLY=( $(compgen -W "brew: flatpak: npm: go: cargo: composer:" -- "$cur") ) ;;
+      COMPREPLY=( $(compgen -W "brew: flatpak: npm: go: cargo: composer: relget: composeget:" -- "$cur") ) ;;
     completions)
       COMPREPLY=( $(compgen -W "bash zsh fish" -- "$cur") ) ;;
     *)
@@ -29,7 +29,7 @@ _pkgring() {
     _describe 'command' commands
   else
     case $words[2] in
-      install|uninstall) compadd -S '' -- brew: flatpak: npm: go: cargo: composer: ;;
+      install|uninstall) compadd -S '' -- brew: flatpak: npm: go: cargo: composer: relget: composeget: ;;
       completions)       compadd -- bash zsh fish ;;
     esac
   fi
@@ -39,7 +39,7 @@ _pkgring "$@"
 
 const fishCompletion = `complete -c pkgring -f
 complete -c pkgring -n "not __fish_seen_subcommand_from list installed check install uninstall update discover clean sync edit version completions help" -a "list installed check install uninstall update discover clean sync edit version completions help"
-complete -c pkgring -n "__fish_seen_subcommand_from install uninstall" -a "brew: flatpak: npm: go: cargo: composer:" --no-space
+complete -c pkgring -n "__fish_seen_subcommand_from install uninstall" -a "brew: flatpak: npm: go: cargo: composer: relget: composeget:" --no-space
 complete -c pkgring -n "__fish_seen_subcommand_from completions" -a "bash zsh fish"
 `
 

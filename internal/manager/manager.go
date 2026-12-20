@@ -55,6 +55,7 @@ func All() []Manager {
 		&Cargo{},
 		&Composer{},
 		&Relget{},
+		&Composeget{},
 	}
 }
 

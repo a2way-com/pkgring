@@ -343,3 +343,34 @@ fi
 		t.Fatalf("out = %q", out)
 	}
 }
+
+func TestDiscoverAddsComposeget(t *testing.T) {
+	dir := t.TempDir()
+	script := `#!/bin/sh
+if [ "$1 $2" = "list --json" ]; then
+cat <<'JSON'
+[{"name":"Memos","origin":"github.com/o/composeapp-Memos","ref":"main"}]
+JSON
+fi
+`
+	if err := os.WriteFile(filepath.Join(dir, "composeget"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
+	path := filepath.Join(t.TempDir(), "Pkgringfile")
+	if err := os.WriteFile(path, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PKGRINGFILE", path)
+	code, out, errOut := run(t, "discover")
+	if code != 0 {
+		t.Fatalf("discover = %d, out=%q err=%q", code, out, errOut)
+	}
+	data, _ := os.ReadFile(path)
+	if !strings.Contains(string(data), "[composeget]") || !strings.Contains(string(data), "github.com/o/composeapp-Memos") {
+		t.Fatalf("manifest = %q", data)
+	}
+	if !strings.Contains(out, "added composeget") {
+		t.Fatalf("out = %q", out)
+	}
+}

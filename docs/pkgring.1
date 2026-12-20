@@ -17,8 +17,10 @@ and drives whichever package managers are installed:
 .BR cargo
 and
 .BR composer ,
-plus GitHub releases through the
+GitHub releases through the
 .B relget
+manager and Compose Apps through the
+.B composeget
 manager.
 It only tracks first-level applications; dependencies are installed
 automatically by each manager.
@@ -93,6 +95,10 @@ laravel/installer
 [relget]
 github.com/cli/cli
 sharkdp/fd@v10.2.0
+
+[composeget]
+github.com/budhajeewa/composeapp-Memos
+github.com/budhajeewa/composeapp-Immich@v1
 .fi
 .PP
 Lines starting with
@@ -110,6 +116,12 @@ Relget entries are
 and are installed through the
 .B relget
 CLI (a runtime dependency, not a library).
+Composeget entries are
+.BR host/owner/repo [ @ref ]
+and are installed through the
+.B composeget
+CLI, which clones each app into its apps folder and drives its compose
+lifecycle.
 .SH OPTIONS
 .TP
 .B --json
