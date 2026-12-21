@@ -141,7 +141,10 @@ func TestClean(t *testing.T) {
 }
 
 func TestInstallAllSkipsUnavailable(t *testing.T) {
-	fakeNpm(t)
+	log := fakeNpm(t)
+	// Keep only the fakes on PATH: real managers (brew on macOS runners)
+	// would otherwise be available and install instead of being skipped.
+	t.Setenv("PATH", filepath.Dir(log))
 	writeManifest(t, "[npm]\ntypescript\n[brew]\njq\n")
 	code, out, errOut := run(t, "install")
 	if code != 0 {
