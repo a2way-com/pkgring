@@ -19,7 +19,8 @@ const DefaultName = "Pkgringfile"
 const Template = `# Pkgringfile - every user-level app, in one place.
 #
 #   [manager] section, one package per line,
-#   managers: brew, flatpak, npm, go, cargo, composer, relget, composeget.
+#   managers: brew, flatpak, npm, go, cargo, composer, relget, composeget,
+#   gearlever.
 #   first-level apps only: dependencies are installed automatically.
 #   brew casks are written cask:<name>. # starts a comment.
 #   flatpak entries may pin a remote as remote:app-id.
@@ -58,6 +59,10 @@ const Template = `# Pkgringfile - every user-level app, in one place.
 [composeget]
 # github.com/budhajeewa/composeapp-Memos
 # github.com/budhajeewa/composeapp-Immich@v1
+
+[gearlever]
+# github.com/owner/repo:Asset-*.AppImage
+# example.com/downloads/SomeApp.AppImage
 `
 
 // Kind describes what a line of the manifest is.

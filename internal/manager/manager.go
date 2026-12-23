@@ -9,6 +9,14 @@ import (
 	"sync"
 )
 
+// SkippedError reports an item a manager cannot handle, with a reason the
+// CLI can show. The CLI skips it without failing the run.
+type SkippedError struct {
+	Reason string
+}
+
+func (e *SkippedError) Error() string { return "skipped: " + e.Reason }
+
 // Manager is one package manager.
 type Manager interface {
 	Name() string
@@ -45,6 +53,12 @@ type Describer interface {
 	Describe() ([]string, error)
 }
 
+// AvailableChecker can override the default PATH check, for a manager that
+// is itself packaged by another tool (Gear Lever is a Flatpak app).
+type AvailableChecker interface {
+	Available() bool
+}
+
 // All returns every supported manager.
 func All() []Manager {
 	return []Manager{
@@ -56,6 +70,7 @@ func All() []Manager {
 		&Composer{},
 		&Relget{},
 		&Composeget{},
+		&Gearlever{},
 	}
 }
 
@@ -69,8 +84,12 @@ func Get(name string) (Manager, bool) {
 	return nil, false
 }
 
-// Available reports whether the manager's binary is on PATH.
+// Available reports whether the manager's binary is on PATH, unless the
+// manager knows a better check.
 func Available(m Manager) bool {
+	if a, ok := m.(AvailableChecker); ok {
+		return a.Available()
+	}
 	_, err := exec.LookPath(m.Bin())
 	return err == nil
 }

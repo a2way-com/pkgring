@@ -3,6 +3,7 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -311,29 +312,43 @@ func (a *app) install(args []string) int {
 	}
 	failed := false
 	for _, section := range a.file.Sections() {
-		m, ok := a.mgr(section)
-		if !ok {
-			continue
-		}
-		if !manager.Available(m) {
-			fmt.Fprintf(a.errOut, "pkgring: skipping %s (manager not installed)\n", section)
-			continue
-		}
-		for _, item := range a.file.EntriesFor(section) {
-			fmt.Fprintf(a.out, "==> %s: %s\n", section, item)
-			if dry {
-				continue
-			}
-			if err := m.Install(item); err != nil {
-				a.warn(section+" "+item, err)
-				failed = true
-			}
+		if a.installSection(section, dry) {
+			failed = true
 		}
 	}
 	if failed {
 		return 1
 	}
 	return 0
+}
+
+// installSection installs one manager's entries and reports whether any failed.
+func (a *app) installSection(section string, dry bool) bool {
+	m, ok := a.mgr(section)
+	if !ok {
+		return false
+	}
+	if !manager.Available(m) {
+		fmt.Fprintf(a.errOut, "pkgring: skipping %s (manager not installed)\n", section)
+		return false
+	}
+	failed := false
+	for _, item := range a.file.EntriesFor(section) {
+		fmt.Fprintf(a.out, "==> %s: %s\n", section, item)
+		if dry {
+			continue
+		}
+		if err := m.Install(item); err != nil {
+			var skip *manager.SkippedError
+			if errors.As(err, &skip) {
+				fmt.Fprintf(a.out, "skipped %s: %s (%s)\n", section, item, skip.Reason)
+				continue
+			}
+			a.warn(section+" "+item, err)
+			failed = true
+		}
+	}
+	return failed
 }
 
 func (a *app) installOne(args []string, dry bool) int {
@@ -354,6 +369,11 @@ func (a *app) installOne(args []string, dry bool) int {
 		return 0
 	}
 	if err := m.Install(item, args[1:]...); err != nil {
+		var skip *manager.SkippedError
+		if errors.As(err, &skip) {
+			fmt.Fprintf(a.out, "skipped %s: %s (%s)\n", m.Name(), item, skip.Reason)
+			return 0
+		}
 		a.warn(m.Name()+" "+item, err)
 		return 1
 	}

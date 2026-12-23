@@ -4,7 +4,7 @@
 them all, and in the terminal bind them.*
 
 One manifest for every package manager: brew, flatpak, npm, go, cargo, composer,
-GitHub releases and Compose Apps.
+GitHub releases, Compose Apps, and Gear Lever AppImages.
 
 `pkgring` reads `~/Pkgringfile` (or `$PKGRINGFILE`) and drives whichever package
 managers are installed on the machine. It tracks first-level apps only:
@@ -85,10 +85,14 @@ github.com/sharkdp/fd@v10.2.0
 [composeget]
 github.com/budhajeewa/composeapp-Memos
 github.com/budhajeewa/composeapp-Immich@v1
+
+[gearlever]
+github.com/johannesjo/super-productivity:Super-Productivity-*.AppImage
+example.com/downloads/SomeApp.AppImage
 ```
 
 - `[manager]` sections: `brew`, `flatpak`, `npm`, `go`, `cargo`, `composer`,
-  `relget`, `composeget`.
+  `relget`, `composeget`, `gearlever`.
 - `#` starts a comment; inline comments after an entry are ignored.
 - Brew casks: `cask:<name>`.
 - Flatpak: plain `app-id` uses any configured remote, `remote:app-id` pins one.
@@ -100,6 +104,13 @@ github.com/budhajeewa/composeapp-Immich@v1
   (which must be on `PATH`); the host is required, and composeget clones the
   app into its apps folder (`~/Apps`, or `$COMPOSEGET_APPS_DIR`) and owns its
   compose lifecycle.
+- Gear Lever: an AppImage update source, `url[:asset-glob]`, integrated
+  through `flatpak run it.mijorus.gearlever`. `install` downloads the source
+  and integrates it; an integrated copy is replaced only when Gear Lever
+  reports an update. `update` and `uninstall` use Gear Lever's own updater
+  and remover, and `discover` writes the source Gear Lever recorded. An
+  entry with no source (a bare app name) is tracked but cannot be installed.
+  Sources are written without a scheme; https is assumed.
 
 The file is created from a template on first run. Writes are atomic and guarded
 by an advisory lock (`~/Pkgringfile.lock`).

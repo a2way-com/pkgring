@@ -14,13 +14,14 @@ and drives whichever package managers are installed:
 .BR flatpak ,
 .BR npm ,
 .BR go ,
-.BR cargo
-and
+.BR cargo ,
 .BR composer ,
 GitHub releases through the
 .B relget
-manager and Compose Apps through the
+manager, Compose Apps through the
 .B composeget
+manager, and Gear Lever AppImages through the
+.B gearlever
 manager.
 It only tracks first-level applications; dependencies are installed
 automatically by each manager.
@@ -99,6 +100,10 @@ sharkdp/fd@v10.2.0
 [composeget]
 github.com/budhajeewa/composeapp-Memos
 github.com/budhajeewa/composeapp-Immich@v1
+
+[gearlever]
+github.com/johannesjo/super-productivity:Super-Productivity-*.AppImage
+example.com/downloads/SomeApp.AppImage
 .fi
 .PP
 Lines starting with
@@ -122,6 +127,16 @@ and are installed through the
 .B composeget
 CLI, which clones each app into its apps folder and drives its compose
 lifecycle.
+Gear Lever entries are AppImage update sources,
+.IR url [ :asset-glob ],
+integrated, updated, and removed through
+.BR "flatpak run it.mijorus.gearlever" .
+An entry without a source (a bare app name) is tracked but cannot be
+installed.
+Sources are written without a scheme;
+.B https
+is assumed.
+An integrated app is replaced only when Gear Lever reports an update.
 .SH OPTIONS
 .TP
 .B --json

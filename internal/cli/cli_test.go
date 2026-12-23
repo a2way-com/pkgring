@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"crypto/md5"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -41,6 +43,50 @@ func fakeComposer(t *testing.T) string {
   "global config")  echo /fake/composer/vendor/bin ;;
 esac
 `)
+}
+
+const gearleverInstalled = `{"schema_version":1,"installed":[{"name":"Super Productivity","path":"/apps/super-productivity.appimage","current_version":"1.0","manager":"GithubUpdater","embedded_source":true}]}`
+
+func fakeGearlever(t *testing.T, installed string) string {
+	return fakeGearleverWithUpdates(t, installed, `{"schema_version":1,"updates":[]}`)
+}
+
+func fakeGearleverWithUpdates(t *testing.T, installed, updates string) string {
+	t.Helper()
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", "")
+	return fakeBin(t, "flatpak", `case "$*" in
+  "info it.mijorus.gearlever") exit 0 ;;
+  "run it.mijorus.gearlever --list-installed --json") cat <<'JSON'
+`+installed+`
+JSON
+  ;;
+  "run it.mijorus.gearlever --list-updates --json") cat <<'JSON'
+`+updates+`
+JSON
+  ;;
+  *) : ;;
+esac
+`)
+}
+
+// writeGearleverConfig points HOME at a temp dir with a Gear Lever config
+// for one integrated AppImage.
+func writeGearleverConfig(t *testing.T, appPath, repo, glob string) {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", "")
+	dir := filepath.Join(home, ".var", "app", "it.mijorus.gearlever", "config")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	sum := md5.Sum([]byte(appPath))
+	content := "[app." + hex.EncodeToString(sum[:]) + ".update_manager]\n" +
+		"manager = GithubUpdater\nrepo = " + repo + "\nrepo_filename = " + glob + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "gearlever.conf"), []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func writeManifest(t *testing.T, content string) string {
@@ -375,5 +421,95 @@ fi
 	}
 	if !strings.Contains(out, "added composeget") {
 		t.Fatalf("out = %q", out)
+	}
+}
+
+func TestGearleverDiscoverWritesSource(t *testing.T) {
+	fakeGearlever(t, gearleverInstalled)
+	writeGearleverConfig(t, "/apps/super-productivity.appimage", "johannesjo/super-productivity", "Super-Productivity-*.AppImage")
+	path := writeManifest(t, "[gearlever]\nSuper Productivity\n")
+	code, out, errOut := run(t, "discover")
+	if code != 0 {
+		t.Fatalf("discover = %d, out=%q err=%q", code, out, errOut)
+	}
+	data, _ := os.ReadFile(path)
+	want := "github.com/johannesjo/super-productivity:Super-Productivity-*.AppImage"
+	if !strings.Contains(string(data), want) {
+		t.Fatalf("manifest = %q, want %q", data, want)
+	}
+	if strings.Contains(string(data), "https://"+want) {
+		t.Fatalf("scheme kept: %q", data)
+	}
+	if strings.Contains(string(data), "\nSuper Productivity\n") {
+		t.Fatalf("bare name kept: %q", data)
+	}
+}
+
+func TestGearleverCheck(t *testing.T) {
+	fakeGearlever(t, gearleverInstalled)
+	writeGearleverConfig(t, "/apps/super-productivity.appimage", "johannesjo/super-productivity", "Super-Productivity-*.AppImage")
+	writeManifest(t, "[gearlever]\ngithub.com/johannesjo/super-productivity:Super-Productivity-*.AppImage\n")
+	code, out, errOut := run(t, "check")
+	if code != 0 {
+		t.Fatalf("check = %d, out=%q err=%q", code, out, errOut)
+	}
+}
+
+func TestGearleverUninstall(t *testing.T) {
+	log := fakeGearlever(t, gearleverInstalled)
+	writeGearleverConfig(t, "/apps/super-productivity.appimage", "johannesjo/super-productivity", "Super-Productivity-*.AppImage")
+	// A different asset glob must still resolve to the same app.
+	path := writeManifest(t, "[gearlever]\ngithub.com/johannesjo/super-productivity:Super-*.AppImage\n")
+	code, out, errOut := run(t, "uninstall", "gearlever:github.com/johannesjo/super-productivity:Super-*.AppImage")
+	if code != 0 {
+		t.Fatalf("uninstall = %d, out=%q err=%q", code, out, errOut)
+	}
+	logged, _ := os.ReadFile(log)
+	if !strings.Contains(string(logged), "--remove /apps/super-productivity.appimage --yes") {
+		t.Fatalf("log = %q", logged)
+	}
+	data, _ := os.ReadFile(path)
+	if strings.Contains(string(data), "super-productivity") {
+		t.Fatalf("manifest = %q", data)
+	}
+}
+
+func TestGearleverUpdate(t *testing.T) {
+	log := fakeGearlever(t, gearleverInstalled)
+	writeManifest(t, "[gearlever]\nSomeApp\n")
+	code, out, errOut := run(t, "update")
+	if code != 0 {
+		t.Fatalf("update = %d, out=%q err=%q", code, out, errOut)
+	}
+	logged, _ := os.ReadFile(log)
+	if !strings.Contains(string(logged), "--update --all --yes") {
+		t.Fatalf("log = %q", logged)
+	}
+}
+
+func TestGearleverInstallSkipsWithReason(t *testing.T) {
+	fakeGearlever(t, `{"schema_version":1,"installed":[]}`)
+	writeManifest(t, "")
+	code, out, _ := run(t, "install", "gearlever:https://github.com/o/r:App.AppImage")
+	if code != 0 {
+		t.Fatalf("install = %d", code)
+	}
+	if !strings.Contains(out, "without a scheme") {
+		t.Fatalf("out = %q", out)
+	}
+}
+
+func TestGearleverDiscoverFallsBackToName(t *testing.T) {
+	fakeGearlever(t, gearleverInstalled)
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", "")
+	path := writeManifest(t, "")
+	code, out, errOut := run(t, "discover")
+	if code != 0 {
+		t.Fatalf("discover = %d, out=%q err=%q", code, out, errOut)
+	}
+	data, _ := os.ReadFile(path)
+	if !strings.Contains(string(data), "[gearlever]") || !strings.Contains(string(data), "Super Productivity") {
+		t.Fatalf("manifest = %q", data)
 	}
 }
