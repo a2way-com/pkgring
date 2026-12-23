@@ -37,7 +37,9 @@ Print what each installed manager has, with its location.
 Print manifest entries that are not installed. Exits 1 if any are missing.
 .TP
 .B install [ options ] [ manager : app ]
-Install everything in the manifest, or one app.
+Install everything in the manifest, one manager's entries with
+.BR --manager=NAME ,
+or one app.
 Extra arguments are forwarded to the manager.
 A single app is recorded in the manifest.
 .TP
@@ -152,6 +154,11 @@ Print what
 or
 .B update
 would do without running anything or editing the manifest.
+.TP
+.B --manager=NAME
+With
+.BR install ,
+only install the entries of that manager.
 .TP
 .B --save
 Write the result of

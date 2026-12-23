@@ -36,7 +36,8 @@ const usage = `pkgring - one manifest (~/Pkgringfile), every package manager.
   pkgring completions bash|zsh|fish
 
 Flags: --json (list, installed, check), --dry-run (install, update),
-       --save (clean); other arguments go to the manager (install, uninstall).`
+       --manager=NAME (install one manager), --save (clean); other arguments
+       go to the manager (install, uninstall).`
 
 type app struct {
 	out      io.Writer
@@ -183,6 +184,31 @@ func extractFlag(args []string, flag string) ([]string, bool) {
 	return rest, found
 }
 
+// extractValueFlag removes --flag=value or --flag value from args.
+func extractValueFlag(args []string, flag string) ([]string, string, bool) {
+	rest := make([]string, 0, len(args))
+	value := ""
+	found := false
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == flag {
+			found = true
+			if i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
+				value = args[i+1]
+				i++
+			}
+			continue
+		}
+		if v, ok := strings.CutPrefix(arg, flag+"="); ok {
+			found = true
+			value = v
+			continue
+		}
+		rest = append(rest, arg)
+	}
+	return rest, value, found
+}
+
 func entriesJSON(entries []manifest.Item) []appJSON {
 	out := make([]appJSON, 0, len(entries))
 	for _, e := range entries {
@@ -307,7 +333,35 @@ func (a *app) check(args []string) int {
 
 func (a *app) install(args []string) int {
 	args, dry := extractFlag(args, "--dry-run")
+	args, only, filtered := extractValueFlag(args, "--manager")
+	if filtered {
+		if only == "" {
+			fmt.Fprintln(a.errOut, "pkgring: --manager needs a name")
+			return 1
+		}
+		if len(args) > 0 {
+			fmt.Fprintln(a.errOut, "pkgring: use --manager or manager:app, not both")
+			return 1
+		}
+		m, ok := a.mgr(only)
+		if !ok {
+			fmt.Fprintf(a.errOut, "pkgring: unknown manager %q\n", only)
+			return 1
+		}
+		if !manager.Available(m) {
+			fmt.Fprintf(a.errOut, "pkgring: %s is not installed here\n", only)
+			return 1
+		}
+		if a.installSection(only, dry) {
+			return 1
+		}
+		return 0
+	}
 	if len(args) > 0 {
+		if strings.HasPrefix(args[0], "-") {
+			fmt.Fprintf(a.errOut, "pkgring: unknown flag %q (install flags: --dry-run, --manager=NAME)\n", args[0])
+			return 1
+		}
 		return a.installOne(args, dry)
 	}
 	failed := false

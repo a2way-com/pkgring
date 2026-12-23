@@ -513,3 +513,58 @@ func TestGearleverDiscoverFallsBackToName(t *testing.T) {
 		t.Fatalf("manifest = %q", data)
 	}
 }
+
+func TestInstallManagerFilter(t *testing.T) {
+	npmLog := fakeNpm(t)
+	composerLog := fakeComposer(t)
+	writeManifest(t, "[npm]\ntypescript\n[composer]\nlaravel/installer\n")
+	code, out, errOut := run(t, "install", "--manager=npm")
+	if code != 0 {
+		t.Fatalf("install = %d, out=%q err=%q", code, out, errOut)
+	}
+	logged, _ := os.ReadFile(npmLog)
+	if !strings.Contains(string(logged), "install -g typescript") {
+		t.Fatalf("npm log = %q", logged)
+	}
+	if _, err := os.Stat(composerLog); !os.IsNotExist(err) {
+		t.Fatalf("composer ran: %v", err)
+	}
+}
+
+func TestInstallManagerSpaceForm(t *testing.T) {
+	fakeNpm(t)
+	writeManifest(t, "[npm]\ntypescript\n")
+	code, out, errOut := run(t, "install", "--manager", "npm")
+	if code != 0 {
+		t.Fatalf("install = %d, out=%q err=%q", code, out, errOut)
+	}
+}
+
+func TestInstallManagerErrors(t *testing.T) {
+	fakeNpm(t)
+	writeManifest(t, "[npm]\ntypescript\n")
+	for _, args := range [][]string{
+		{"install", "--manager"},
+		{"install", "--manager=bogus"},
+		{"install", "--manager=npm", "npm:cowsay"},
+	} {
+		if code, _, _ := run(t, args...); code != 1 {
+			t.Fatalf("%v = %d, want 1", args, code)
+		}
+	}
+}
+
+func TestInstallUnknownFlag(t *testing.T) {
+	log := fakeNpm(t)
+	writeManifest(t, "")
+	code, _, errOut := run(t, "install", "--manger=npm")
+	if code != 1 {
+		t.Fatalf("install = %d, want 1", code)
+	}
+	if !strings.Contains(errOut, "unknown flag") || !strings.Contains(errOut, "--manager=NAME") {
+		t.Fatalf("errOut = %q", errOut)
+	}
+	if _, err := os.Stat(log); !os.IsNotExist(err) {
+		t.Fatalf("npm ran: %v", err)
+	}
+}

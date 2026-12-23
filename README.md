@@ -38,7 +38,7 @@ pkgring completions fish > ~/.config/fish/completions/pkgring.fish
 | `pkgring list [--json]` | Show the manifest |
 | `pkgring installed [--json]` | What each manager has installed, and where |
 | `pkgring check [--json]` | What is listed but not installed (exit 1 if any) |
-| `pkgring install [--dry-run] [manager:app]` | Install the manifest, or one app and record it |
+| `pkgring install [--dry-run] [--manager=NAME] [manager:app]` | Install the manifest, one manager's entries, or one app and record it |
 | `pkgring uninstall manager:app` | Remove one app and forget it |
 | `pkgring update [--dry-run]` | Update every manager that has entries |
 | `pkgring discover` | Add installed apps missing from the manifest |
